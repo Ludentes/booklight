@@ -1,0 +1,31 @@
+---
+// R6: the people Gantt on the overview. One row per person of the team (two developers, two project managers, part-time DevOps and the designer), one bar
+// per item on its dates; the SVG (d.people_gantt_svg) is drawn by the roadmap writer. A bar links to its item on the
+// epic page; on hover its <title> names the item, its size and dates. The consultant's work is in the lanes below.
+import { t } from '@book-engine/texts';
+const { d } = Astro.props;
+---
+{d?.people_gantt_svg ? (
+  <section class="rm-people">
+    <h2>{t('roadmap.people')}</h2>
+    <p class="hint">{t('roadmap.people_hint')}</p>
+    <div class="chart" set:html={d.people_gantt_svg} />
+  </section>
+) : null}
+<style is:global>
+  .rm-people { margin-bottom: 2rem; }
+  .rm-people .hint { color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); }
+  .rm-people .chart { overflow-x: auto; border: 1px solid var(--sl-color-gray-6); border-radius: 0.4rem; }
+  .rm-people .chart svg { display: block; width: 100%; min-width: 1880px; max-width: none; height: auto; }
+  .rm-people-svg text { font-family: var(--sl-font, system-ui, sans-serif); }
+  .rm-people-svg .pg-band { fill: var(--sl-color-gray-6); opacity: 0.5; }
+  .rm-people-svg .pg-person { font-size: 13px; font-weight: 600; fill: var(--sl-color-gray-1); }
+  .rm-people-svg .pg-person-sub { font-size: 11px; fill: var(--sl-color-gray-3); }
+  .rm-people-svg .pg-grid { stroke: var(--sl-color-gray-6); }
+  .rm-people-svg .pg-tick { font-size: 11px; fill: var(--sl-color-gray-3); }
+  .rm-people-svg .pg-lg-label { font-size: 12px; fill: var(--sl-color-gray-2); }
+  .rm-people-svg .pg-id { font-size: 9px; fill: #fff; pointer-events: none; }
+  .rm-people-svg .pg-reserve { opacity: 0.35; }
+  .rm-people-svg a.pg-bar rect { stroke: var(--sl-color-bg, #fff); stroke-width: 0.6; transition: opacity 0.15s; }
+  .rm-people-svg a.pg-bar:hover rect, .rm-people-svg a.pg-bar:focus rect { opacity: 0.75; }
+</style>

@@ -1,0 +1,195 @@
+---
+// R3: the interactive stage Gantt on the overview. The SVG (d.gantt_svg, drawn by the engine's roadmap renderer) sits in a
+// horizontally scrollable box; clicking or tapping a segment (or focusing it and pressing Enter) fills the
+// drill-down panel below with the segment's items from d.items_brief. R5: clicking an epic's label opens the
+// same panel for the whole epic, and every opening also lists the epic's by-client items («by client choice»,
+// no dates) as dashed cards. Without JavaScript the segment links navigate to the item anchor on the epic page
+// and the labels to the epic page; on hover the segment's <title> tooltip names its items.
+import { engineTexts, t } from '@book-engine/texts';
+import { formatter, shortEpic } from './roadmap-format';
+const F = formatter(engineTexts);
+// the client script's texts: only the keys it reads, so its bundle never carries the catalogue
+const CLIENT_KEYS = ['roadmap.pop', 'roadmap.on_request', 'roadmap.badge_by_client', 'roadmap.off_schedule',
+                     'roadmap.flag_blocked', 'roadmap.more'];
+const clientTexts = { locale: engineTexts.locale,
+                      texts: Object.fromEntries(CLIENT_KEYS.map((k) => [k, engineTexts.texts[k]])) };
+// reserveId: the reserve item's id (the reserve row's panel entry); the content project passes it.
+const { d, reserveId } = Astro.props;
+const brief = d.items_brief ?? {};
+const people = Object.fromEntries((d.people ?? []).map((p) => [p.id, p.label]));
+const epics: Record<string, { label: string; href: string; start: string | null; end: string | null }> = {};
+for (const e of d.epics ?? []) {
+  epics[e.id] = { label: `${e.id} ${shortEpic(e.title)} · ${F.twoNumbers(e.sp, e.sp_by_demand)}`,
+                 href: e.href, start: e.start, end: e.end };
+}
+const reserve = reserveId ? brief[reserveId] : undefined;
+if (reserve) {
+  epics['RES'] = { label: t('roadmap.reserve_label', { sp: F.pop(d.totals.reserve_sp) }),
+                   href: reserve.href.split('#')[0], start: reserve.start, end: reserve.end };
+}
+// «<» is escaped so the JSON can live safely inside <script type="application/json">.
+const payload = JSON.stringify({ epics, people, items: brief, texts: clientTexts }).replace(/</g, '\\u003c');
+---
+<section class="rm-gantt">
+  <p class="hint">{t('roadmap.gantt_hint')}</p>
+  <div class="chart" set:html={d.gantt_svg} />
+  <div class="panel" id="rm-panel" role="region" aria-labelledby="rm-panel-head" tabindex="-1" hidden>
+    <p class="head" id="rm-panel-head"><a data-epic></a><span class="dates" data-dates></span></p>
+    <div class="cards" data-cards></div>
+    <section class="demand" data-demand hidden>
+      <h3>{t('roadmap.demand_heading')}</h3>
+      <p class="demand-note">{t('roadmap.demand_note')}</p>
+      <div class="cards" data-demand-cards></div>
+    </section>
+  </div>
+  <script type="application/json" id="rm-gantt-data" set:html={payload} />
+  <script>
+    import { formatter, ruDayMonth } from './roadmap-format';
+    import { dragPan } from '@book-engine/scripts/drag-pan';
+    (() => {
+      const root = document.getElementById('rm-panel')?.closest('.rm-gantt');
+      const dataEl = document.getElementById('rm-gantt-data');
+      if (!root || !dataEl) return;
+      const data = JSON.parse(dataEl.textContent);
+      const F = formatter(data.texts);
+      const panel = root.querySelector('#rm-panel');
+      const chart = root.querySelector('.chart');
+      const ru = (iso) => ruDayMonth(iso) ?? '—';
+      const person = (ids) => (ids?.length ? ids.map((s) => data.people[s] ?? s).join(', ') : F.t('roadmap.on_request'));
+      const epicItems = (epicId, byClient) =>
+        Object.keys(data.items)
+          .filter((id) => data.items[id].epic === epicId && Boolean(data.items[id].by_client) === byClient)
+          .sort((a, b) => byClient ? data.items[b].sp - data.items[a].sp
+                                   : (data.items[a].start + a).localeCompare(data.items[b].start + b));
+      let selected = null;
+      const card = (it, demand) => {
+        const el = document.createElement('article');
+        el.className = 'rm-card' + (demand ? ' rm-card-demand' : '');
+        if (demand) {
+          const badge = document.createElement('p');
+          badge.className = 'badge';
+          badge.textContent = F.t('roadmap.badge_by_client');
+          el.append(badge);
+        }
+        const h = document.createElement('h4');
+        h.textContent = it.title;
+        const sum = document.createElement('p');
+        sum.textContent = it.summary;
+        const facts = document.createElement('p');
+        facts.className = 'facts';
+        facts.textContent = demand
+          ? `${F.pop(it.sp)} · ${person(it.persons)} · ${F.t('roadmap.off_schedule')}${it.blocked ? ` · ${F.t('roadmap.flag_blocked')}` : ''}`
+          : `${F.pop(it.sp)} · ${person(it.persons)} · ${ru(it.start)}–${ru(it.end)}`;
+        const more = document.createElement('a');
+        more.href = it.href;
+        more.textContent = F.t('roadmap.more');
+        el.append(h, sum, facts, more);
+        return el;
+      };
+      const open = (epicId, ids, datesText, seg) => {
+        if (selected) selected.classList.remove('sel');
+        selected = seg ?? null;
+        if (seg) seg.classList.add('sel');
+        const info = data.epics[epicId];
+        const link = panel.querySelector('[data-epic]');
+        link.textContent = info.label;
+        link.href = info.href;
+        panel.querySelector('[data-dates]').textContent = datesText;
+        const cards = panel.querySelector('[data-cards]');
+        cards.textContent = '';
+        for (const id of ids) {
+          const it = data.items[id];
+          if (it) cards.append(card(it, false));
+        }
+        const demandIds = epicItems(epicId, true);
+        const demand = panel.querySelector('[data-demand]');
+        const demandCards = panel.querySelector('[data-demand-cards]');
+        demandCards.textContent = '';
+        for (const id of demandIds) demandCards.append(card(data.items[id], true));
+        demand.hidden = demandIds.length === 0;
+        panel.hidden = false;
+        panel.focus({ preventScroll: true });
+        panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      };
+      // Clicks open the panel instead of navigating: a segment shows its items, an epic label the whole epic
+      // (Enter on a focused link fires click, so keyboard works through the same path). Without JavaScript the
+      // links keep their default navigation to the epic page / item anchor.
+      dragPan(chart, 'window');   // a drag pans; a click still opens the panel
+      chart.addEventListener('click', (ev) => {
+        const seg = ev.target.closest('a.seg');
+        if (seg) {
+          ev.preventDefault();
+          open(seg.dataset.epic, seg.dataset.items.split(' '),
+               `${ru(seg.dataset.start)}–${ru(seg.dataset.end)}`, seg);
+          return;
+        }
+        const lab = ev.target.closest('a.rm-epic-label');
+        if (lab) {
+          ev.preventDefault();
+          const info = data.epics[lab.dataset.epic];
+          open(lab.dataset.epic, epicItems(lab.dataset.epic, false),
+               info.start ? `${ru(info.start)}–${ru(info.end)}` : F.t('roadmap.off_schedule'), null);
+        }
+      });
+    })();
+  </script>
+</section>
+
+<style is:global>
+  .rm-gantt { margin-bottom: 2rem; }
+  .rm-gantt .hint { color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); }
+  .rm-gantt .chart { overflow-x: auto; border: 1px solid var(--sl-color-gray-6); border-radius: 0.4rem;
+    padding: 0.5rem; }
+  /* real size (the viewBox width), scrolled sideways inside the box; the page itself never scrolls sideways */
+  .rm-gantt .chart svg { display: block; width: 100%; min-width: 1880px; max-width: none; height: auto; }
+  .rm-gantt .chart { cursor: grab; }
+  .rm-gantt .chart.is-panning { cursor: grabbing; user-select: none; }
+  .rm-gantt-svg text { font-family: var(--sl-font, system-ui, sans-serif); }
+
+  .rm-gantt-svg .g-band { fill: var(--sl-color-gray-6); }
+  .rm-gantt-svg .g-stage { font-size: 13px; font-weight: 700; fill: var(--sl-color-gray-2); }
+  .rm-gantt-svg .g-epic { font-size: 12px; fill: var(--sl-color-gray-1); }
+  .rm-gantt-svg a:hover .g-epic { text-decoration: underline; }
+  .rm-gantt-svg .g-seg-label { font-size: 9px; fill: var(--sl-color-gray-3); }
+  .rm-gantt-svg .g-od { font-size: 12px; fill: var(--sl-color-gray-3); font-style: italic; }
+  .rm-gantt-svg .g-ms { fill: var(--sl-color-gray-2); }
+  .rm-gantt-svg .g-ms-label { font-size: 12px; fill: var(--sl-color-gray-1); }
+  .rm-gantt-svg .g-out { stroke: var(--sl-color-gray-3); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .rm-gantt-svg .g-out-label { font-size: 12px; fill: var(--sl-color-gray-3); }
+  .rm-gantt-svg .g-out-box { fill: none; stroke: var(--sl-color-gray-3); stroke-width: 1.2; stroke-dasharray: 4 3; }
+  .rm-gantt-svg .g-gap rect { fill: transparent; stroke: var(--sl-color-gray-4); stroke-dasharray: 2 3; stroke-width: 0.8; cursor: help; }
+  .rm-gantt-svg .g-gap:hover rect { fill: var(--sl-color-gray-6); }
+  .rm-gantt-svg .g-out-dates { font-size: 10px; fill: var(--sl-color-gray-2); }
+  .rm-gantt-svg .g-grid { stroke: var(--sl-color-gray-6); }
+  .rm-gantt-svg .g-tick { font-size: 11px; fill: var(--sl-color-gray-3); }
+  .rm-gantt-svg .g-lg-label { font-size: 12px; fill: var(--sl-color-gray-2); }
+  .rm-gantt-svg a.seg { cursor: pointer; }
+  .rm-gantt-svg a.seg rect { transition: opacity 0.15s; }
+  .rm-gantt-svg a.seg:hover rect { opacity: 0.85; }
+  .rm-gantt-svg a.seg:focus { outline: none; }
+  .rm-gantt-svg a.seg:focus rect, .rm-gantt-svg a.seg.sel rect { stroke: var(--sl-color-gray-1); stroke-width: 2; }
+
+  .rm-gantt .panel { margin-top: 0.75rem; border: 1px solid var(--sl-color-gray-5); border-radius: 0.4rem;
+    padding: 0.75rem 1rem; background: var(--sl-color-gray-6); }
+  .rm-gantt .panel[hidden] { display: none; }
+  .rm-gantt .panel .head { margin: 0; }
+  .rm-gantt .panel .head a { font-weight: 600; }
+  .rm-gantt .panel .dates { color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); margin-left: 0.5rem; }
+  .rm-gantt .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 0.6rem; margin-top: 0.6rem; }
+  .rm-gantt .rm-card { border: 1px solid var(--sl-color-gray-5); border-radius: 0.35rem;
+    padding: 0.6rem 0.75rem; background: var(--sl-color-bg, #fff); }
+  .rm-gantt .rm-card h4 { margin: 0 0 0.25rem; font-size: var(--sl-text-sm); }
+  .rm-gantt .rm-card p { margin: 0.15rem 0; font-size: var(--sl-text-sm); }
+  .rm-gantt .rm-card .facts { font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+  /* R5: by-client cards read as by-client in both themes, and not by colour alone: dashed border, muted
+     background and the by-client badge; «off the schedule» stands where the dates would be. */
+  .rm-gantt .demand { margin-top: 0.75rem; border-top: 1px dashed var(--sl-color-gray-5); padding-top: 0.6rem; }
+  .rm-gantt .demand h3 { margin: 0 0 0.2rem; font-size: var(--sl-text-base); }
+  .rm-gantt .demand-note { margin: 0; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+  .rm-gantt .rm-card-demand { border-style: dashed; background: var(--sl-color-gray-6); }
+  .rm-gantt .rm-card-demand .facts, .rm-gantt .demand-note { color: var(--sl-color-gray-2); }
+  .rm-gantt .rm-card-demand .badge { display: inline-block; margin: 0 0 0.2rem; padding: 0 0.4rem;
+    border: 1px dashed var(--sl-color-gray-4); border-radius: 0.3rem; font-size: var(--sl-text-xs);
+    font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
+</style>

@@ -1,0 +1,23 @@
+---
+// One route per scheme; data comes only from src/data/schemes/<slug>.json (bookengine/write/scheme_json.py).
+import DiagramPage from '../../components/DiagramPage.astro';
+import SchemeSection from '../../components/SchemeSection.astro';
+import Figures from '../../components/Figures.astro';
+import { t } from '@book-engine/texts';
+
+export function getStaticPaths() {
+  const files = import.meta.glob('/src/data/schemes/*.json', { eager: true }) as Record<string, { default: any }>;
+  return Object.values(files).map((f) => ({ params: { slug: f.default.slug }, props: { d: f.default } }));
+}
+const { d } = Astro.props;
+const map = d.views[0];
+---
+<DiagramPage title={t('scheme.sidebar', { letter: d.letter, title: d.title })} views={d.views} kind="scheme">
+  <section class="process-intro">
+    {d.lead_html ? d.lead_html.split(/\n\s*\n/).map((p: string) => <p set:html={p} />) : d.lead && <p>{d.lead}</p>}
+    <p class="scheme-hint">{t('scheme.hint', { label: d.sections[0]?.label ?? '' })}</p>
+  </section>
+  <a class="scheme-inline" href={map.href} target="_blank" rel="noopener"><img src={map.href} alt={map.label} loading="lazy" /></a>
+  {d.sections.map((s: any) => <SchemeSection s={s} />)}
+  {(d.figures.length > 0 || d.tables.length > 0) && <Figures b={{ title: t('diagram.figures'), lead: '', items: d.figures, tables: d.tables }} id="risunki" />}
+</DiagramPage>

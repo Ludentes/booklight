@@ -1,0 +1,65 @@
+---
+import { routes, t } from '@book-engine/texts';
+// R8: the epic dependency map (d.deps_svg, drawn by the roadmap writer) and the pauses list (d.gaps). A click on an
+// epic's box highlights its arrows (in: what it waits for, out: what waits for it); a second click opens the epic.
+const { d } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const n = (d.gaps ?? []).reduce((s, e) => s + e.rows.length, 0);
+const waits = (d.gaps ?? []).reduce((s, e) => s + e.rows.filter((r) => r.kind === 'waits').length, 0);
+---
+<section class="rm-links">
+  <p>{t('roadmap.links_lead_before')} <a href={`${base}/${routes.roadmap}/`}>{t('roadmap.links_lead_link')}</a>{t('roadmap.links_lead_after', { n, waits, busy: n - waits })}</p>
+  <h2>{t('roadmap.links_map')}</h2>
+  <p class="hint">{t('roadmap.links_hint')}</p>
+  <div class="chart" set:html={d.deps_svg} />
+  <h2>{t('roadmap.why_pauses')}</h2>
+  {(d.gaps ?? []).map((e) => (
+    <div class="epic">
+      <p class="name"><a href={`${base}${e.href}`}>{e.epic}. {e.title}</a></p>
+      <ul>{e.rows.map((r) => <li class={`kind-${r.kind}`}>{r.text} · <a href={`${base}${r.next_href}`}>{t('roadmap.to_item')}</a></li>)}</ul>
+    </div>
+  ))}
+</section>
+<script>
+  const svg = document.querySelector('.rm-deps-svg');
+  if (svg) {
+    let picked: string | null = null;
+    svg.querySelectorAll('a.d-node').forEach((a) => {
+      a.addEventListener('click', (ev) => {
+        const id = (a as HTMLElement).dataset.node!;
+        if (picked === id) return;                       // second click: follow the link
+        ev.preventDefault();
+        picked = id;
+        svg.classList.add('picking');
+        svg.querySelectorAll('.d-edge').forEach((p) => {
+          const [from, to] = (p as HTMLElement).dataset.edge!.split('>');
+          p.classList.toggle('hl-in', to === id);
+          p.classList.toggle('hl-out', from === id);
+        });
+        svg.querySelectorAll('a.d-node').forEach((n) => n.classList.toggle('picked', (n as HTMLElement).dataset.node === id));
+      });
+    });
+  }
+</script>
+<style is:global>
+  .rm-links .hint { color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); }
+  .rm-links .chart { overflow-x: auto; border: 1px solid var(--sl-color-gray-6); border-radius: 0.4rem; }
+  .rm-links .chart svg { display: block; width: 100%; min-width: 1880px; max-width: none; height: auto; }
+  .rm-deps-svg text { font-family: var(--sl-font, system-ui, sans-serif); }
+  .rm-deps-svg .d-grid { stroke: var(--sl-color-gray-6); }
+  .rm-deps-svg .d-tick { font-size: 11px; fill: var(--sl-color-gray-3); }
+  .rm-deps-svg .d-label { font-size: 12px; fill: var(--sl-color-gray-1); }
+  .rm-deps-svg a.d-node.picked .d-label { font-weight: 700; }
+  .rm-deps-svg .d-band { fill: var(--sl-color-gray-6); opacity: 0.5; }
+  .rm-deps-svg .d-edge { fill: none; stroke: var(--sl-color-gray-3); stroke-opacity: 0.45; }
+  .rm-deps-svg .d-arrow { fill: var(--sl-color-gray-3); }
+  .rm-deps-svg.picking .d-edge { stroke-opacity: 0.08; }
+  .rm-deps-svg.picking .d-edge.hl-in { stroke: #2f6db5; stroke-opacity: 0.95; }
+  .rm-deps-svg.picking .d-edge.hl-out { stroke: #c0392b; stroke-opacity: 0.95; }
+  .rm-deps-svg.picking a.d-node:not(.picked) .d-label { opacity: 0.55; }
+  .rm-deps-svg .d-edge:hover { stroke-opacity: 1; }
+  .rm-links .epic { margin: 0.8rem 0; }
+  .rm-links .epic .name { font-weight: 600; margin-bottom: 0.2rem; }
+  .rm-links .epic ul { margin: 0; }
+  .rm-links li { font-size: var(--sl-text-sm); }
+</style>

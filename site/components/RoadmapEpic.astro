@@ -1,0 +1,226 @@
+---
+import { engineTexts, routes, t } from '@book-engine/texts';
+// R2: the epic page /roadmap/eNN/ — header (lane, dates, size in SP, people, drivers, critical), links
+// (waits on / unblocks / outside milestones), then one native <details> per item with id="p-NNN" so the
+// overview chart's links land on it. Data: eNN.json; people labels and the other epics' titles from index.json.
+import { formatter, firstSentence } from './roadmap-format';
+const F = formatter(engineTexts);
+const { d, people, epics } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const who = Object.fromEntries((people ?? []).map((p) => [p.id, p.label]));
+const epicById = Object.fromEntries((epics ?? []).map((e) => [e.id, e]));
+const personLabel = (it) =>
+  it.persons?.length ? it.persons.map((p) => who[p] ?? p).join(', ') : t('roadmap.on_request');
+const isByClient = (it) => F.isByClient(it.flags);
+const otherFlags = (it) => it.flags.filter((f) => f !== t('notation.by_client_flag'));
+const epicLink = (id) => {
+  const e = epicById[id];
+  return { label: e ? `${id} ${e.title}` : id, href: e?.href ?? `${base}/${routes.roadmap}/${id.toLowerCase()}/` };
+};
+const waitsOn = (d.waits_on ?? []).map(epicLink);
+const unblocks = (d.unblocks ?? []).map(epicLink);
+// milestone hrefs as the items carry them (already base-prefixed); one no item names links to the milestones page
+const msHref = Object.fromEntries((d.items ?? []).flatMap((i) => i.milestones ?? []).map((m) => [m.id, m.href]));
+const milestones = (d.milestones ?? []).map((m) => ({ id: m, href: msHref[m] ?? `${base}/${routes.roadmap}/${routes.roadmap_milestones}/` }));
+---
+<p class="back"><a href={`${base}/${routes.roadmap}/`}>{t('roadmap.back')}</a></p>
+
+<header class="rm-epic">
+  <p class="lane">{d.lane_label}</p>
+  <p class="meta">
+    <span>{F.range(d.start, d.end)}</span>
+    <span>{F.twoNumbers(d.sp, d.sp_by_demand)}</span>
+  </p>
+  {d.people.length ? <p class="people">{d.people.map((p) => who[p] ?? p).join(', ')}</p> : null}
+  {d.drivers.length || d.critical ? (
+    <p class="tags">
+      {d.drivers.map((dr) => <span class="tag">{dr}</span>)}
+      {d.critical ? <span class="tag tag-critical">{t('roadmap.flag_critical')}</span> : null}
+    </p>
+  ) : null}
+</header>
+
+{waitsOn.length || unblocks.length || milestones.length ? (
+  <section class="links">
+    <h2>{t('process.links')}</h2>
+    <dl>
+      {waitsOn.length ? (
+        <div>
+          <dt>{t('roadmap.waits_on')}</dt>
+          <dd>{waitsOn.map((l) => <a href={l.href}>{l.label}</a>)}</dd>
+        </div>
+      ) : null}
+      {unblocks.length ? (
+        <div>
+          <dt>{t('roadmap.unblocks')}</dt>
+          <dd>{unblocks.map((l) => <a href={l.href}>{l.label}</a>)}</dd>
+        </div>
+      ) : null}
+      {milestones.length ? (
+        <div>
+          <dt>{t('roadmap.outside_milestones')}</dt>
+          <dd>{milestones.map((m, i) => (
+            <Fragment>
+              {i ? ', ' : ''}
+              <a href={m.href}>{m.id}</a>
+            </Fragment>
+          ))}</dd>
+        </div>
+      ) : null}
+    </dl>
+  </section>
+) : null}
+
+<section class="items">
+  <h2>{t('roadmap.items')}</h2>
+  {d.items.map((it) => (
+    <details class={isByClient(it) ? 'item item-demand' : 'item'} id={it.anchor}>
+      <summary>
+        <span class="iid">{it.id}</span>
+        <span class="iname">{it.title || firstSentence(it.summary || it.text)}</span>
+        <span class="ifacts">
+          {F.pop(it.sp)} · {t('roadmap.risk_word')} {F.risk(it.risk)} · {personLabel(it)} ·{' '}
+          {isByClient(it) ? t('roadmap.off_schedule') : F.range(it.start, it.end)}
+        </span>
+        {isByClient(it) ? <span class="tag tag-demand">{t('roadmap.badge_by_client')}</span> : null}
+        {otherFlags(it).length ? (
+          <span class="flags">
+            {otherFlags(it).map((f) => <span class="tag">{F.flagLabel(f)}</span>)}
+          </span>
+        ) : null}
+      </summary>
+      <div class="ibody">
+        <p class="summary">{it.summary}</p>
+        <p class="text">{it.text}</p>
+        <ul class="facts">
+          <li>
+            <strong>{t('roadmap.label_risk')}</strong>{' '}
+            <span class={`risk-${it.risk}`}>{F.risk(it.risk)}</span>
+            {it.risk_source ? ` — ${F.riskSource(it.risk_source)}` : ''}
+          </li>
+          <li>
+            <strong>{t('roadmap.label_role')}</strong> {F.role(it.role)}
+            {it.also.length ? `; ${t('roadmap.also')} ${it.also.map((r) => F.role(r)).join(', ')}` : ''}
+          </li>
+          <li>
+            <strong>{t('roadmap.label_owner')}</strong>{' '}
+            <span class={`tag ${F.owner(it.owner)?.cls ?? ''}`}>{F.owner(it.owner)?.label ?? it.owner}</span>
+          </li>
+          {otherFlags(it).length ? (
+            <li>
+              <strong>{t('roadmap.label_flags')}</strong>{' '}
+              {otherFlags(it).map((f) => <span class="tag">{F.flagLabel(f)}</span>)}
+            </li>
+          ) : null}
+          <li>
+            <strong>{t('roadmap.label_person')}</strong> {personLabel(it)}; <strong>{t('roadmap.label_dates')}</strong>{' '}
+            {isByClient(it) ? t('roadmap.off_schedule') : F.range(it.start, it.end)}
+          </li>
+          {it.law.length ? (
+            <li>
+              <strong>{t('roadmap.label_law')}</strong>{' '}
+              {it.law.map((r, i) => (
+                <Fragment>
+                  {i ? '; ' : ''}
+                  {r.href ? <a href={r.href}>{r.title}</a> : r.title}
+                </Fragment>
+              ))}
+            </li>
+          ) : null}
+          {it.steps.length ? (
+            <li>
+              <strong>{t('roadmap.label_steps')}</strong>{' '}
+              {it.steps.map((s, i) => (
+                <Fragment>
+                  {i ? ', ' : ''}
+                  <a href={s.href}>{s.label}</a>
+                </Fragment>
+              ))}
+            </li>
+          ) : null}
+          {it.deps.length ? (
+            <li>
+              <strong>{t('roadmap.label_deps')}</strong>{' '}
+              {it.deps.map((l, i) => (
+                <Fragment>
+                  {i ? ', ' : ''}
+                  <a href={l.href}>{l.id} {l.title}</a>
+                </Fragment>
+              ))}
+            </li>
+          ) : null}
+          {it.dependants.length ? (
+            <li>
+              <strong>{t('roadmap.label_dependants')}</strong>{' '}
+              {it.dependants.map((l, i) => (
+                <Fragment>
+                  {i ? ', ' : ''}
+                  <a href={l.href}>{l.id} {l.title}</a>
+                </Fragment>
+              ))}
+            </li>
+          ) : null}
+          {it.live_after.length ? (
+            <li>
+              <strong>{t('roadmap.label_live_after')}</strong>{' '}
+              {it.live_after.map((l, i) => (
+                <Fragment>
+                  {i ? ', ' : ''}
+                  <a href={l.href}>{l.id} {l.title}</a>
+                </Fragment>
+              ))}
+            </li>
+          ) : null}
+        </ul>
+      </div>
+    </details>
+  ))}
+</section>
+
+<script is:inline>
+  const openFromHash = () => {
+    const el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (el instanceof HTMLDetailsElement) {
+      el.open = true;
+      el.scrollIntoView();
+    }
+  };
+  openFromHash();
+  addEventListener('hashchange', openFromHash);
+</script>
+
+<style>
+  .back { margin-bottom: 1.5rem; }
+  .rm-epic .lane { color: var(--sl-color-gray-3); margin-bottom: 0.25rem; }
+  .rm-epic .meta { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; font-size: var(--sl-text-lg); margin: 0.25rem 0; }
+  .rm-epic .people { color: var(--sl-color-gray-2); margin: 0.25rem 0; }
+  .rm-epic .tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.5rem 0 0; }
+  .tag { display: inline-block; border: 1px solid var(--sl-color-gray-5); border-radius: 0.3rem;
+         padding: 0 0.4rem; font-size: var(--sl-text-xs); color: var(--sl-color-gray-2); }
+  .tag-critical { border-color: var(--sl-color-red); color: var(--sl-color-red); }
+  .owner-ours { border-color: var(--sl-color-blue); color: var(--sl-color-blue-high); }
+  .owner-theirs { border-color: var(--sl-color-green); color: var(--sl-color-green-high); }
+  .links dl { margin: 0; }
+  .links dl > div { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; padding: 0.3rem 0; }
+  .links dt { font-weight: 600; min-width: 9rem; }
+  .links dd { margin: 0; }
+  .links dd a { margin-right: 0.75rem; }
+  .items .item { border: 1px solid var(--sl-color-gray-5); border-radius: 0.4rem; margin: 0.5rem 0;
+                 scroll-margin-top: 4.5rem; }
+  /* R5: a by-client item's card reads as by-client in both themes, not by colour alone: dashed border,
+     muted background, the by-client badge, «off the schedule» where the dates would be. */
+  .items .item-demand { border-style: dashed; background: var(--sl-color-gray-6); }
+  .items .item-demand .ifacts { color: var(--sl-color-gray-2); }
+  .tag-demand { border-style: dashed; font-weight: 600; }
+  .items summary { cursor: pointer; padding: 0.5rem 0.75rem; display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; }
+  .items .iid { font-weight: 600; }
+  .items .ifacts { color: var(--sl-color-gray-3); font-size: var(--sl-text-xs); }
+  .items .flags { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; }
+  .ibody { padding: 0 0.75rem 0.75rem; border-top: 1px solid var(--sl-color-gray-6); }
+  .ibody .summary { margin: 0.6rem 0 0.3rem; }
+  .ibody .text { color: var(--sl-color-gray-2); margin: 0 0 0.6rem; }
+  .ibody .facts { list-style: none; margin: 0; padding: 0; font-size: var(--sl-text-sm); }
+  .ibody .facts li { margin: 0.25rem 0; }
+  .ibody .facts .tag { margin-right: 0.3rem; }
+  .risk-H { color: var(--sl-color-red); font-weight: 600; }
+</style>

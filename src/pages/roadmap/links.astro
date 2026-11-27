@@ -1,0 +1,10 @@
+---
+// «Links and pauses»: the epic dependency map and why each epic's bar pauses. Data: index.json deps_svg, gaps.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import RoadmapLinks from '@book-engine/components/RoadmapLinks.astro';
+const files = import.meta.glob('../../data/roadmap/index.json', { eager: true }) as Record<string, { default: any }>;
+const d = Object.values(files)[0]?.default;
+---
+<StarlightPage frontmatter={{ title: 'Links and pauses', tableOfContents: false }}>
+  {d ? <RoadmapLinks d={d} /> : <p>No data: run the generator.</p>}
+</StarlightPage>

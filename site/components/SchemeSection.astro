@@ -1,0 +1,14 @@
+---
+// One scheme element (design 2026-11-13): «I:F-A2» with its node's label, the commentary, and the card button that
+// opens the figure drawing this route step by step, if the source names one. Under a process figure card (Task 8b) it
+// carries data-view: reading it switches the pane to that figure.
+import { t } from '@book-engine/texts';
+const { s } = Astro.props;
+---
+<section class="step scheme-section" id={s.id} data-step={s.id} data-view={s.view}>
+  <h2 class="step-title"><a href={`#${s.id}`} class="step-anchor">{s.label}</a> {s.node_label}</h2>
+  {s.prose_html.length > 0
+    ? s.prose_html.map((x: string) => <p set:html={x} />)
+    : <p class="basis-missing">{t('scheme.text_pending')}</p>}
+  {s.figures_view && <p class="fig-actions"><button type="button" class="fig-open" data-open-view={s.figures_view}>{t('scheme.open_steps')}</button></p>}
+</section>

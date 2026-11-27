@@ -1,0 +1,20 @@
+---
+// «Opening the borscht kitchen»: the Gantt and key numbers, the people Gantt, then lanes → epics → items.
+// Data: src/data/roadmap/index.json and the epic files (the engine's roadmap writer).
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import RoadmapOverview from '@book-engine/components/RoadmapOverview.astro';
+import RoadmapLanes from '@book-engine/components/RoadmapLanes.astro';
+import RoadmapPeople from '@book-engine/components/RoadmapPeople.astro';
+const files = import.meta.glob('../../data/roadmap/index.json', { eager: true }) as Record<string, { default: any }>;
+const d = Object.values(files)[0]?.default;
+const epicFiles = import.meta.glob('../../data/roadmap/e*.json', { eager: true }) as Record<string, { default: any }>;
+const epics = Object.values(epicFiles).map((f) => f.default).sort((a, b) => a.id.localeCompare(b.id));
+---
+<StarlightPage frontmatter={{ title: 'Opening the borscht kitchen', tableOfContents: false }}>
+  <div class="roadmap-page">
+  <p class="rm-prose">What it takes to open the kitchen: five epics in three lanes, sized in story points (SP).</p>
+  {d ? <RoadmapOverview d={d} reserveId="P-12" /> : <p>No data: run the generator.</p>}
+  {d ? <RoadmapPeople d={d} /> : null}
+  {d ? <><h2>Lanes and items</h2><RoadmapLanes d={d} epics={epics} /></> : null}
+  </div>
+</StarlightPage>

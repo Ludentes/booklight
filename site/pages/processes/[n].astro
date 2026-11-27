@@ -1,0 +1,11 @@
+---
+// One route per listed process; data comes only from src/data/processes/<n>.json (gen/write/process_json.py).
+import ProcessPage from '../../components/ProcessPage.astro';
+
+export function getStaticPaths() {
+  const files = import.meta.glob('/src/data/processes/*.json', { eager: true }) as Record<string, { default: any }>;
+  return Object.values(files).map((f) => ({ params: { n: String(f.default.n) }, props: { p: f.default } }));
+}
+const { p } = Astro.props;
+---
+<ProcessPage p={p} />

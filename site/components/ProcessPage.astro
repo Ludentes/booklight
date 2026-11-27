@@ -1,0 +1,31 @@
+---
+import { routes, t } from '@book-engine/texts';
+import DiagramPage from './DiagramPage.astro';
+import StepSection from './StepSection.astro';
+import Figures from './Figures.astro';
+
+const { p } = Astro.props;
+const paras = (s: string) => (s || '').split(/\n\n+/).filter(Boolean);
+// a step anchor (p3-18) shown as its label (P3:18)
+const label = (id: string) => id.replace(t('notation.anchor'), t('notation.process')).replace('-', ':');
+---
+<DiagramPage title={`${t('notation.process')}${p.n}. ${p.title}`} views={p.views} kind="process">
+  {p.draft && <aside class="draft-banner"><strong>{t('process.draft_banner_title')}</strong> {t('process.draft_banner')} <a href={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/${routes.coverage}/`}>{t('coverage.title')}</a>.</aside>}
+  <section class="process-intro">
+    {paras(p.intro).map((x) => <p>{x}</p>)}
+    {/* the 02 scenario is a working text (edit notes, review marks): not shown until a reader's version exists (09.11) */}
+  </section>
+  {p.figures_before && <Figures b={p.figures_before} id="skhema" />}
+  {p.steps.map((s: any) => <StepSection s={s} />)}
+  {p.figures && <Figures b={p.figures} id="risunki" />}
+  <section class="process-links" id="svyazi">
+    <h2>{t('process.links')}</h2>
+    <ul>
+      {p.links_in.map((l: any) => <li>{l.href ? <a href={l.href}>{l.from}</a> : <span>{l.from}</span>} → {l.to ? <a href={`#${l.to}`}>{label(l.to)}</a> : <span>{t('process.this')}</span>}</li>)}
+      {p.links_out.map((l: any) => <li><a href={`#${l.from}`}>{label(l.from)}</a> → {l.href ? <a href={l.href}>{l.to}</a> : <span>{l.to}</span>}</li>)}
+    </ul>
+    <h2>{p.panel.title}</h2>
+    <ul>{p.panel.items_html ? p.panel.items_html.map((x: string) => <li set:html={x} />) : p.panel.items.map((x: string) => <li>{x}</li>)}</ul>
+  </section>
+  <p class="process-footer">{t('process.footer')} <code>{p.demo_sha}</code>.</p>
+</DiagramPage>

@@ -1,0 +1,28 @@
+---
+import StatusBand from './StatusBand.astro';
+import NormRef from './NormRef.astro';
+
+import { t } from '@book-engine/texts';
+const { s } = Astro.props;
+const paras = (x: string) => (x || '').split(/\n\n+/).filter(Boolean);
+---
+<section class="step" id={s.id} data-step={s.id}>
+  <h2 class="step-title"><a href={`#${s.id}`} class="step-anchor">{s.label}</a> {s.text}</h2>
+  <StatusBand marks={s.marks} />
+  <p class="step-who">{s.frm} → {s.to}</p>
+  <figure class="step-excerpt" set:html={s.excerpt_svg} />
+  {s.prose_html ? s.prose_html.map((t: string) => <p set:html={t} />) : paras(s.prose).map((t: string) => <p>{t}</p>)}
+  <p class="step-basis">
+    <span class="step-basis-label">{t('step.basis')}</span>
+    {s.norms.map((n: any) => <NormRef n={n} />)}
+    {s.basis.map((b: string) => <span class="basis-marker">{b}</span>)}
+    {s.norms.length === 0 && s.basis.length === 0 && <span class="basis-missing">{t('step.basis_missing')}</span>}
+  </p>
+  {(s.cases.length > 0 || s.wip_cases.length > 0 || s.screens.length > 0) && (
+    <p class="step-demo">
+      {s.cases.length > 0 && <span class="step-links">{t('step.tests')} {s.cases.map((c: any) => <a href={c.href}>{c.title}</a>)}</span>}
+      {s.wip_cases.length > 0 && <span class="step-links">{t('step.unbuilt')} {s.wip_cases.map((c: any) => <a href={c.href}>{c.title}</a>)}</span>}
+      {s.screens.length > 0 && <span class="step-links step-screens">{t('step.screens')} {s.screens.map((x: string) => <code>{x}</code>)}</span>}
+    </p>
+  )}
+</section>

@@ -1,0 +1,60 @@
+---
+// The diagram pane (design 2026-11-13): one tab per view; with more than four views the first two stay tabs and the
+// rest go in a figures list (diagram.figures_pick). A view is inline SVG (sequence, activity, mermaid) or an <img> (a PNG-only figure).
+import { t } from '@book-engine/texts';
+const { views } = Astro.props;
+const tabs = views.length > 4 ? views.slice(0, 2) : views;
+const more = views.length > 4 ? views.slice(2) : [];
+---
+<aside class="diagram-pane" aria-label={t('diagram.pane')}>
+  <div class="diagram-tabs" role="tablist">
+    {tabs.map((v: any, i: number) => <button type="button" role="tab" aria-selected={String(i === 0)} data-view={v.id}>{v.label}</button>)}
+    {more.length > 0 && <select class="diagram-more" aria-label={t('diagram.figures')}>
+      <option value="" selected>{t('diagram.figures_pick')}</option>
+      {more.map((v: any) => <option value={v.id}>{v.label}</option>)}
+    </select>}
+    <span class="diagram-space">
+      <button type="button" data-space="nav" aria-pressed="false" title={t('diagram.nav_title')} data-alt-label={t('diagram.nav_show')}>{t('diagram.nav_hide')}</button>
+      <button type="button" data-space="full" title={t('diagram.full_title')} data-alt-label={t('diagram.full_exit')}>{t('diagram.full')}</button>
+    </span>
+    <span class="diagram-zoom" aria-label={t('diagram.zoom')}>
+      <button type="button" data-zoom="out" title={t('diagram.zoom_out')} aria-label={t('diagram.zoom_out')}>−</button>
+      <button type="button" data-zoom="fit" title={t('diagram.zoom_fit_title')}>{t('diagram.zoom_fit')}</button>
+      <button type="button" data-zoom="in" title={t('diagram.zoom_in')} aria-label={t('diagram.zoom_in')}>+</button>
+    </span>
+  </div>
+  {views.map((v: any, i: number) => v.svg
+    ? <div class="diagram-view" data-view={v.id} data-kind={v.kind} data-zoom-default={String(v.zoom)} hidden={i !== 0} set:html={v.svg} />
+    : <div class="diagram-view" data-view={v.id} data-kind={v.kind} data-zoom-default={String(v.zoom)} hidden={i !== 0}><img src={v.href} alt={v.label} draggable="false" /></div>)}
+</aside>
+
+<script>
+  // space on Full HD: hide the left contents pane (remembered per browser) and put the diagram pane full screen
+  const KEY = 'book-nav-hidden';
+  const root = document.documentElement;
+  const navBtn = document.querySelector<HTMLButtonElement>('[data-space="nav"]');
+  const fullBtn = document.querySelector<HTMLButtonElement>('[data-space="full"]');
+  const pane = document.querySelector<HTMLElement>('.diagram-pane');
+  // each toggle renders its first label as text and the other in data-alt-label (the catalogue's two texts)
+  const labels = (b: HTMLButtonElement | null) => [b?.textContent ?? '', b?.dataset.altLabel ?? ''];
+  const [navHide, navShow] = labels(navBtn);
+  const [fullOpen, fullExit] = labels(fullBtn);
+  const setNav = (hidden: boolean) => {
+    if (hidden) root.dataset.bookNav = 'hidden'; else delete root.dataset.bookNav;
+    if (navBtn) { navBtn.textContent = hidden ? navShow : navHide; navBtn.setAttribute('aria-pressed', String(hidden)); }
+    try { localStorage.setItem(KEY, hidden ? '1' : '0'); } catch {}
+  };
+  let saved = false;
+  try { saved = localStorage.getItem(KEY) === '1'; } catch {}
+  setNav(saved);
+  navBtn?.addEventListener('click', () => setNav(root.dataset.bookNav !== 'hidden'));
+  if (pane && fullBtn) {
+    if (!pane.requestFullscreen) fullBtn.hidden = true;
+    fullBtn.addEventListener('click', () => {
+      if (document.fullscreenElement) document.exitFullscreen(); else pane.requestFullscreen().catch(() => {});
+    });
+    document.addEventListener('fullscreenchange', () => {
+      fullBtn.textContent = document.fullscreenElement === pane ? fullExit : fullOpen;
+    });
+  }
+</script>

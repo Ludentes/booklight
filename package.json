@@ -1,0 +1,24 @@
+{
+  "name": "booklight",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gen": "uv run -q --no-project python -I build.py",
+    "build:sample": "pnpm run gen && astro build",
+    "gate:text": "uv run -q --no-project python -I build.py --strict-text",
+    "test": "uv run -q --no-project --with pytest python -I -m pytest -q tests",
+    "test:sample": "uv run -q --no-project --with pytest python -I -m pytest -q -m sample -o addopts= tests/sample/test_build.py",
+    "preview": "astro preview",
+    "check:browser": "node scripts/check.mjs"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.42.10",
+    "astro": "7.4.7",
+    "sharp": "^0.34",
+    "starlight-links-validator": "0.27.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.0"
+  },
+  "license": "Apache-2.0"
+}

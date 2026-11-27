@@ -1,0 +1,5 @@
+---
+import { routes } from '@book-engine/texts';
+const { n } = Astro.props;
+---
+<a class="norm-ref" href={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/${routes.norms}/${n.slug}/`} title={n.meaning} aria-label={`${n.title}: ${n.meaning}`}>{n.title}</a>

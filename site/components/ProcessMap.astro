@@ -1,0 +1,58 @@
+---
+import { routes, t } from '@book-engine/texts';
+// The home page's map of the ten processes (src/data/landscape.json, gen/write/landscape.py). Groups as the client reads them;
+// each card names the processes it hands work to or takes work from (the data's links, nothing drawn). Hover highlights only the
+// card under the mouse (09.11: highlighting the linked cards too read as a bug — one process lit up 8 of 10).
+import land from '/src/data/landscape.json';
+const group = (label: string) => land.groups.find((g: any) => g.label === label);
+const onboarding = group(t('landscape.group_onboarding'));
+const deals = group(t('landscape.group_deals'));
+const across = group(t('landscape.group_across'));
+const state = group(t('landscape.group_state'));
+---
+<div class="pmap" data-pmap>
+  {[['onboarding', onboarding], ['deals', deals], ['state', state], ['across', across]].map(([cls, g]: any) => g && (
+    <section class={`pmap-group pmap-${cls}`}>
+      <h3>{g.label}</h3>
+      {cls === 'across' && <p class="pmap-note">{t('landscape.across_note')}</p>}
+      {cls === 'state' && <p class="pmap-note">{t('landscape.state_note')}</p>}
+      <div class="pmap-cards">
+        {g.processes.map((p: any) => (
+          <a class="pmap-card" href={p.href} data-n={p.n}>
+            <span class="pmap-num">{t('notation.process')}{p.n}</span>
+            <span class="pmap-title">{p.title}</span>
+            <span class="pmap-sum">{p.summary}</span>
+            {p.peers.length > 0 && <span class="pmap-peers">{t('landscape.peers')} {p.peers.map((m: number) => `${t('notation.process')}${m}`).join(', ')}</span>}
+          </a>
+        ))}
+      </div>
+    </section>
+  ))}
+  <p class="pmap-hint">{t('landscape.hint')} <a href={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/${routes.overview}/`}>{t('landscape.hint_link')}</a>.</p>
+</div>
+<style>
+  .pmap { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-areas: 'onb deals state' 'onb across state' 'hint hint hint'; margin-top: 1rem; }
+  .pmap > * { margin-top: 0 !important; }   /* Starlight's content spacing would stagger the group boxes */
+  .pmap-onboarding { grid-area: onb; } .pmap-deals { grid-area: deals; } .pmap-state { grid-area: state; }
+  .pmap-across { grid-area: across; } .pmap-hint { grid-area: hint; font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); margin: 0; }
+  .pmap-group { border: 1px solid var(--sl-color-gray-5); border-radius: .5rem; padding: .75rem; background: var(--sl-color-bg-nav); }
+  .pmap-group h3 { margin: 0 0 .5rem; font-size: var(--sl-text-base); }
+  .pmap-note { margin: 0 0 .5rem !important; font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
+  .pmap-cards { display: grid; gap: .5rem; margin: 0 !important; }
+  .pmap-deals .pmap-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pmap-across .pmap-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pmap-card { display: flex; flex-direction: column; gap: .2rem; margin: 0 !important; padding: .6rem .7rem; border-radius: .4rem;
+    border: 1px solid var(--sl-color-gray-5); background: var(--sl-color-bg); color: var(--sl-color-white); text-decoration: none;
+    transition: border-color .15s, box-shadow .15s; }
+  .pmap-card:hover, .pmap-card:focus-visible { border-color: var(--sl-color-accent); }
+  .pmap-num { font-weight: 700; color: var(--sl-color-accent-high); font-size: var(--sl-text-sm); }
+  .pmap-title { font-weight: 600; line-height: 1.25; }
+  .pmap-sum { font-size: var(--sl-text-xs); color: var(--sl-color-gray-2); line-height: 1.35; }
+  .pmap-card:hover, .pmap-card:focus-visible { box-shadow: 0 0 0 2px var(--sl-color-accent); }
+  .pmap-peers { margin-top: auto; padding-top: .25rem; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+  @media (max-width: 50rem) {
+    .pmap { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'onb' 'deals' 'across' 'state' 'hint'; }
+    .pmap-deals .pmap-cards, .pmap-across .pmap-cards { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

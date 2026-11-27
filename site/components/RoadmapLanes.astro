@@ -1,0 +1,59 @@
+---
+// The big picture by lane, drillable: lane → epics → items. Each item: short description, estimate, risk, worker,
+// dates, flags; the id links to the full item on its epic page. Data: index.json (lanes, people) + every eNN.json.
+const { d, epics } = Astro.props;   // epics: the eNN.json objects, items as full dicts
+import { engineTexts, t, tn } from '@book-engine/texts';
+import { formatter, ruDayMonth } from './roadmap-format';
+const F = formatter(engineTexts);
+const ru = (iso) => ruDayMonth(iso) ?? '—';
+const who = Object.fromEntries((d.people ?? []).map((p) => [p.id, p.label]));
+const person = (it) => (it.persons?.length ? it.persons.map((s) => who[s] ?? s).join(', ') : t('roadmap.on_request'));
+const isByClient = (it) => F.isByClient(it.flags);
+const byLane = (code) => epics.filter((e) => e.lane === code);
+---
+<section class="rm-lanes">
+  {(d.lanes ?? []).map((lane) => (
+    <details class="lane">
+      <summary>
+        <span class="name">{lane.label}</span>
+        <span class="meta">{F.twoNumbers(lane.sp, lane.sp_by_demand)} · {tn('roadmap.items_count', lane.items)} · {ru(lane.start)}–{ru(lane.end)}</span>
+      </summary>
+      {byLane(lane.code).map((e) => (
+        <details class="epic">
+          <summary>
+            <span class="name">{e.id}. {e.title}</span>
+            <span class="meta">{F.twoNumbers(e.sp, e.sp_by_demand)} · {ru(e.start)}–{ru(e.end)}{e.critical ? ` · ${t('roadmap.flag_critical')}` : ''}</span>
+          </summary>
+          <ul class="items">
+            {e.items.map((it) => (
+              <li>
+                <p class="what"><a href={`${e.href}#${it.anchor}`}>{it.id}</a> {it.summary || it.text}</p>
+                <p class="facts">
+                  <span>{F.pop(it.sp)}</span>
+                  <span class={`risk-${it.risk}`}>{t('roadmap.risk_word')} {F.risk(it.risk)}</span>
+                  <span>{person(it)}</span>
+                  <span>{it.start ? `${ru(it.start)}–${ru(it.end)}` : isByClient(it) ? t('roadmap.off_schedule') : t('roadmap.no_date')}</span>
+                  {it.flags?.length ? <span class="flags">{it.flags.map((f) => F.flagLabel(f)).join(' · ')}</span> : null}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ))}
+    </details>
+  ))}
+</section>
+
+<style>
+  .rm-lanes details { border: 1px solid var(--sl-color-gray-5); border-radius: 0.4rem; margin: 0.5rem 0; }
+  .rm-lanes summary { cursor: pointer; padding: 0.5rem 0.75rem; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; justify-content: space-between; }
+  .rm-lanes .lane > summary { font-weight: 600; background: var(--sl-color-gray-6); }
+  .rm-lanes .epic { margin: 0.5rem 0.75rem; }
+  .rm-lanes .meta { color: var(--sl-color-gray-3); font-weight: 400; font-size: var(--sl-text-sm); }
+  .rm-lanes .items { list-style: none; margin: 0 0.75rem 0.75rem; padding: 0; }
+  .rm-lanes .items li { padding: 0.45rem 0; border-top: 1px solid var(--sl-color-gray-6); margin: 0; }
+  .rm-lanes .items p { margin: 0; }
+  .rm-lanes .what { font-size: var(--sl-text-sm); }
+  .rm-lanes .facts { display: flex; flex-wrap: wrap; gap: 0.15rem 0.9rem; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); margin-top: 0.15rem; }
+  .rm-lanes .risk-H { color: var(--sl-color-red); font-weight: 600; }
+</style>

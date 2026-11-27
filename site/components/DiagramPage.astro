@@ -1,0 +1,21 @@
+---
+// The two-pane page (design 2026-11-13): the text column (any content, sections carrying data-step) on the left,
+// the diagram pane with the page's views on the right. Process pages and scheme pages both use it.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import DiagramPane from './DiagramPane.astro';
+
+const { title, views, kind } = Astro.props;
+---
+<StarlightPage frontmatter={{ title, tableOfContents: false }}>
+  <div class="process-page" data-page-kind={kind}>
+    <div class="process-text">
+      <slot />
+    </div>
+    <DiagramPane views={views} />
+  </div>
+</StarlightPage>
+
+<script>
+  import { initStepSync } from '../scripts/step-sync';
+  initStepSync();
+</script>

@@ -1,0 +1,113 @@
+/* Process pages: two panes on wide screens, one column below 900px. */
+/* the text keeps a reading width (half the content up to 46rem); the diagram pane takes all the rest, to the screen edge */
+body:has(.process-page) .content-panel .sl-container { max-width: none; margin-inline: 0; }
+/* Roadmap pages use the whole width; running prose keeps a reading width */
+body:has(.roadmap-page) .content-panel .sl-container { max-width: none; margin-inline: 0; }
+.roadmap-page .rm-preamble, .roadmap-page .rm-prose, .roadmap-page details .text { max-width: 70rem; }   /* only the content: the header keeps its layout */
+.step-links { display: block; margin-top: 0.25rem; }
+.step-links a + a::before { content: '; '; color: var(--sl-color-gray-3); }
+.step-screens code { margin-right: 0.4rem; }
+.process-page { display: grid; grid-template-columns: min(46rem, calc(50% - 1rem)) minmax(0, 1fr); gap: 2rem; align-items: start; }
+.diagram-pane { position: sticky; top: calc(var(--sl-nav-height, 3.5rem) + 1rem); max-height: calc(100vh - var(--sl-nav-height, 3.5rem) - 2rem);
+  display: flex; flex-direction: column; border: 1px solid var(--sl-color-gray-5); border-radius: 0.5rem; background: var(--sl-color-bg); }
+.diagram-tabs { display: flex; gap: 0.5rem; padding: 0.5rem; border-bottom: 1px solid var(--sl-color-gray-5); }
+.diagram-tabs button { font: inherit; padding: 0.25rem 0.75rem; border-radius: 0.25rem; border: 1px solid var(--sl-color-gray-5); background: none; color: inherit; cursor: pointer; }
+.diagram-tabs button[aria-selected='true'] { background: var(--sl-color-accent-low); }
+.diagram-view { overflow: auto; flex: 1; background: #fff; }
+.diagram-view svg { max-width: none; height: auto; }
+.diagram-view [data-step] { cursor: pointer; transition: opacity 0.2s; }
+.diagram-view .is-dim { opacity: 0.35; }
+.diagram-view .is-active { opacity: 1; stroke-width: 4; }
+.diagram-view text.is-active { font-weight: 700; }
+.step { scroll-margin-top: calc(var(--sl-nav-height, 3.5rem) + 1rem); padding-top: 1rem; border-top: 1px solid var(--sl-color-gray-6); }
+.step-anchor { text-decoration: none; font-variant-numeric: tabular-nums; }
+.step-excerpt { display: none; margin: 0.5rem 0; }
+.step-excerpt svg { width: 100%; height: auto; background: #fff; }
+.step-who { color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); }
+.status-band { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.mark { font-size: var(--sl-text-xs); padding: 0.1rem 0.5rem; border-radius: 1rem; border: 1px solid; }
+.mark-target { border-color: #82B366; background: #E2F1EA; color: #1E5A3A; }
+.mark-demo-differs { border-color: #D6B656; background: #FFF2CC; color: #6B5300; }
+.mark-not-in-demo { border-color: #B85450; background: #F8CECC; color: #7A1F1B; }
+.mark-2027 { border-color: #6C8EBF; background: #DAE8FC; color: #1F3F6E; }
+.mark-project { border-color: #9673A6; background: #E1D5E7; color: #4A2D5A; }
+.step-basis-label { font-weight: 600; margin-right: 0.4rem; }
+.norm-ref, .basis-marker { margin-right: 0.6rem; }
+.basis-marker { font-style: italic; }
+.process-footer { color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); }
+@media (max-width: 900px) {
+  .process-page { grid-template-columns: minmax(0, 1fr); }
+  .diagram-pane { display: none; }
+  .step-excerpt { display: block; }
+}
+
+/* a step heading is the step's whole source text, often three lines and more: body-sized bold, not a display h2 */
+section.step h2.step-title { font-size: 1.15rem; line-height: 1.45; font-weight: 600; }
+section.step h2.step-title .step-anchor { white-space: nowrap; }
+
+/* drag to pan */
+.diagram-view { cursor: grab; touch-action: pan-x pan-y; }
+.diagram-view.is-panning, .diagram-view.is-panning * { cursor: grabbing !important; user-select: none; }
+.diagram-view svg a { -webkit-user-drag: none; }
+.draft-banner { border: 1px solid #D6B656; background: #FFF2CC; color: #3d3000; padding: 0.6rem 0.9rem; border-radius: 0.4rem; margin-bottom: 1rem; }
+.basis-missing { color: #7A1F1B; font-style: italic; }
+.diagram-zoom { margin-left: auto; display: flex; gap: 0.25rem; }
+.diagram-zoom button { min-width: 2.2rem; }
+/* the toolbar wraps whole buttons on a narrow pane; labels never break inside */
+.diagram-tabs { flex-wrap: wrap; align-items: center; }
+.diagram-tabs button { white-space: nowrap; font-size: var(--sl-text-sm); }
+
+/* home page: the three slides (09.11) */
+.slides { display: grid; gap: .75rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.slides a { margin: 0 !important; display: block; border: 1px solid var(--sl-color-gray-5); border-radius: .4rem; overflow: hidden; }
+.slides img { display: block; width: 100%; height: auto; }
+@media (max-width: 50rem) { .slides { grid-template-columns: minmax(0, 1fr); } }
+
+/* the source's figures under a diagram, shown as the source files; click opens full size */
+.process-figures figure { margin: 1.5rem 0; }
+.process-figures img { display: block; max-width: 100%; height: auto; background: #fff; border: 1px solid var(--sl-color-gray-5); }
+.process-figures figcaption { font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); margin-top: 0.4rem; }
+.process-figures .fig-frame { overflow-x: auto; }
+.process-figures figure.wide img { max-width: none; }
+.process-figures .fig-note, .process-figures .fig-hint { display: block; margin-top: 0.25rem; }
+.process-figures .fig-hint { font-style: italic; }
+.process-figures .fig-table-scroll { overflow-x: auto; }
+.process-figures .fig-table table { font-size: var(--sl-text-sm); border-collapse: collapse; }
+.process-figures .fig-table th, .process-figures .fig-table td { border: 1px solid var(--sl-color-gray-5); padding: 0.3rem 0.5rem; vertical-align: top; text-align: left; }
+
+/* space on Full HD: the left contents pane can be hidden, the diagram pane can go full screen */
+.diagram-space { display: flex; gap: 0.25rem; align-items: center; }
+.diagram-pane:fullscreen [data-space='nav'] { display: none; }
+/* only where the toggle shows (the diagram pane is hidden below 900px): narrower, the contents always come back */
+@media (min-width: 901px) {
+  html[data-book-nav='hidden'] .sidebar-pane { display: none !important; }
+  html[data-book-nav='hidden'] .main-frame { padding-inline-start: 0 !important; }
+}
+.diagram-pane:fullscreen { max-height: none; height: 100vh; width: 100vw; border: 0; border-radius: 0; }
+.diagram-pane:fullscreen .diagram-view { flex: 1; }
+
+/* diagram pages (design 2026-11-13): any number of views, figure cards, scheme pages */
+.diagram-more { font: inherit; font-size: var(--sl-text-sm); padding: 0.2rem 0.4rem; border-radius: 0.25rem;
+  border: 1px solid var(--sl-color-gray-5); background: var(--sl-color-bg); color: inherit; max-width: 16rem; }
+.diagram-view img { display: block; max-width: none; height: auto; background: #fff; -webkit-user-drag: none; }
+/* a scheme node (mermaid flowchart) highlighted from the text: its outline, not the whole group's opacity alone */
+.diagram-view g.node.is-active :is(rect, polygon, path, circle, ellipse) { stroke: #d9480f !important; stroke-width: 3px !important; }
+.process-figures figure.fig-card { margin: 1rem 0; padding: 0.6rem 0.8rem; border: 1px solid var(--sl-color-gray-5); border-radius: 0.4rem; }
+.process-figures .fig-card figcaption { margin: 0; color: inherit; font-size: inherit; }
+.process-figures .fig-card .fig-note { color: var(--sl-color-gray-2); font-size: var(--sl-text-sm); }
+.fig-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin: 0.5rem 0 0; font-size: var(--sl-text-sm); }
+.fig-open { font: inherit; padding: 0.2rem 0.7rem; border-radius: 0.25rem; border: 1px solid var(--sl-color-accent); background: var(--sl-color-accent-low);
+  color: inherit; cursor: pointer; text-decoration: none; }
+.fig-inline, .scheme-inline { display: none; }
+.scheme-hint { color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); }
+/* narrow screens: the pane is hidden, so cards and the scheme map show their image inline; tap opens full size */
+@media (max-width: 900px) {
+  .fig-inline, .scheme-inline { display: block; overflow-x: auto; margin: 0.5rem 0; }
+  .fig-inline img, .scheme-inline img { max-width: 100%; height: auto; background: #fff; border: 1px solid var(--sl-color-gray-5); }
+  [data-open-view] { display: none; }
+  .scheme-hint { display: none; }
+}
+
+/* process figure commentary under its card (Task 8b) */
+.process-figures .fig-card .scheme-section { margin-top: 0.9rem; padding-top: 0.6rem; border-top: 1px dashed var(--sl-color-gray-5); }
+.process-figures .fig-card .scheme-section .step-title { font-size: var(--sl-text-base); }

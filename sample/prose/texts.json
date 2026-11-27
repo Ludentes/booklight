@@ -1,0 +1,13 @@
+{
+ "locale": "en",
+ "kitchen.role_cook": "cook",
+ "kitchen.role_buyer": "buyer",
+ "kitchen.role_hall": "dining-room staff",
+ "kitchen.risk_weather": "depends on the weather",
+ "kitchen.risk_taste": "depends on the tasting",
+ "kitchen.risk_supply": "depends on the market",
+ "kitchen.owner_us": "the kitchen's work",
+ "kitchen.flag_inspector": "needs the inspector's sign-off",
+ "kitchen.flag_additional": "extra work, if time allows",
+ "kitchen.flag_design": "recipe design"
+}

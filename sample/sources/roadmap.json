@@ -1,0 +1,67 @@
+{
+ "title": "Opening the borscht kitchen",
+ "people": {"COOK-1": "Head cook", "COOK-2": "Second cook", "BUYER": "Buyer"},
+ "stages": [["Stage 1. The kitchen is ready", ["E01", "E02", "E04"]], ["Stage 2. Recipes and opening", ["E03", "E05"]]],
+ "reserve_after": "Stage 2. Recipes and opening",
+ "reserve": "P-12",
+ "gap_days": 3,
+ "holidays": ["2027-03-08"],
+ "gantt_milestones": [["Test batch approved", "P-07"], ["Opening day", "P-11"]],
+ "markers": [{"label": "Opening day", "date": "2027-04-02", "kind": "milestone"}],
+ "outside": [{"label": "Hygiene inspection", "start": "2027-03-15", "end": "2027-04-05"},
+             {"label": "Gas utility visit", "start": "2027-03-08", "end": "2027-03-12"}],
+ "epics": [
+  {"id": "E01", "lane": "KIT", "title": "Kitchen fit-out: the stove and the hood", "items": [
+   {"id": "P-01", "title": "Install the big stove", "summary": "The stove goes in and is tested on full gas.", "sp": 5, "risk": "M",
+    "role": "COOK", "flags": ["critical"], "schedule": [["COOK-1", "2027-03-01", "2027-03-05"]],
+    "text": "The big stove is installed and run for an hour on full gas; the broth must reach a full boil (Kitchen Safety Code, section 5)."},
+   {"id": "P-02", "title": "Fit the extractor hood", "summary": "The hood is fitted above the big stove.", "sp": 4, "risk": "L",
+    "role": "COOK", "flags": ["critical", "design"], "deps": ["P-01"], "schedule": [["COOK-1", "2027-03-09", "2027-03-12"]],
+    "text": "The hood is fitted above the stove; its size follows the design of the kitchen."}]},
+  {"id": "E02", "lane": "SUP", "title": "Supply: the market and the pantry", "items": [
+   {"id": "P-03", "title": "Agree a market stall", "summary": "One stall supplies all the vegetables.", "sp": 3, "risk": "L",
+    "role": "BUYER", "schedule": [["BUYER", "2027-03-01", "2027-03-03"]], "steps": ["P1:1"],
+    "text": "The buyer agrees with one stall to supply the vegetables of House Recipe Book, card 1 every morning (P1:1)."},
+   {"id": "P-04", "title": "Fit out the cold pantry", "summary": "Shelves and a thermometer below 8 °C.", "sp": 4, "risk": "H",
+    "risk_source": "WEATHER", "role": "BUYER", "flags": ["⚠"],
+    "schedule": [["BUYER", "2027-03-04", "2027-03-10"]], "steps": ["P1:5"],
+    "text": "The pantry gets shelves and a thermometer; root vegetables stay below 8 °C (Kitchen Safety Code, section 3)."},
+   {"id": "P-05", "title": "Farm beetroot", "summary": "Beetroot from a farm instead of the market, if the client wants it.", "sp": 6, "risk": "M",
+    "role": "BUYER", "flags": ["by client", "additional"],
+    "text": "If the client wants farm beetroot, the buyer finds a farm and agrees weekly deliveries."}]},
+  {"id": "E03", "lane": "KIT", "title": "Recipes and test batches", "waits_on": ["E01"], "items": [
+   {"id": "P-06", "title": "Write down the zazharka", "summary": "The zazharka and its acid on a recipe card.", "sp": 5, "risk": "M",
+    "role": "COOK", "schedule": [["COOK-2", "2027-03-15", "2027-03-19"]], "steps": ["P3:3", "P3:4"],
+    "text": "The second cook writes the zazharka down as House Recipe Book, card 3 (P3:3–4)."},
+   {"id": "P-07", "title": "Cook three test batches", "summary": "Three batches, tasted by the whole kitchen.", "sp": 5, "risk": "H",
+    "risk_source": "TASTE+SUPPLY", "role": "COOK", "flags": ["critical"], "deps": ["P-06"],
+    "schedule": [["COOK-2", "2027-03-22", "2027-03-26"]], "steps": ["P3:6"],
+    "text": "Three test batches are cooked and tasted (P3:6)."},
+   {"id": "P-08", "title": "Green borscht", "summary": "A second recipe, waiting for the client's decision.", "sp": 8, "risk": "L",
+    "role": "COOK", "flags": ["by client", "blocked"],
+    "text": "A green borscht with sorrel, if the client decides to offer two soups."}]},
+  {"id": "E04", "lane": "HALL", "title": "The dining room", "items": [
+   {"id": "P-09", "title": "Set the tables", "summary": "Twelve tables, warm bowls.", "sp": 4, "risk": "L",
+    "role": "HALL", "schedule": [["COOK-2", "2027-03-01", "2027-03-05"]],
+    "text": "Twelve tables are set; bowls are kept warm in the pass."},
+   {"id": "P-10", "title": "Hang the allergy notice", "summary": "A notice of what the borscht contains.", "sp": 3, "risk": "M",
+    "role": "HALL", "schedule": [["BUYER", "2027-03-15", "2027-03-19"]], "milestones": ["M-01"],
+    "text": "A notice lists what the borscht contains (Kitchen Safety Code, section 9)."}]},
+  {"id": "E05", "lane": "KIT", "title": "Opening", "waits_on": ["E01", "E03"], "items": [
+   {"id": "P-11", "title": "Open the doors", "summary": "The first day of service.", "sp": 5, "risk": "M",
+    "role": "COOK", "flags": ["critical"], "deps": ["P-07"], "milestones": ["M-01"],
+    "schedule": [["COOK-1", "2027-03-29", "2027-04-02"]], "steps": ["P4:1"],
+    "text": "The first guests are served (P4:1); the borscht goes out hot (Kitchen Safety Code, section 7)."},
+   {"id": "P-12", "title": "Reserve", "summary": "Time held back for what goes wrong.", "sp": 6, "risk": "M",
+    "role": "COOK", "schedule": [["COOK-1", "2027-04-05", "2027-04-07"], ["COOK-2", "2027-04-05", "2027-04-07"]],
+    "text": "The reserve: two cooks for three days after the opening."}]}
+ ],
+ "milestones": [
+  {"id": "M-01", "milestone": "Hygiene inspection passed", "party": "City health office",
+   "duty": "Inspects the kitchen against Kitchen Safety Code, section 7.", "waits_on": ["P-02", "P-10"],
+   "unblocks": ["P-11"], "lead_time": "about 3 weeks", "payer": "the kitchen", "notes": ""},
+  {"id": "M-02", "milestone": "Gas connection approved", "party": "Gas utility",
+   "duty": "Checks the stove's connection.", "waits_on": ["P-01"], "unblocks": ["M-01"],
+   "lead_time": "one week", "payer": "the kitchen", "notes": "Booked by phone."}
+ ]
+}

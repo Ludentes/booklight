@@ -1,0 +1,15 @@
+---
+// One page per epic. Data: src/data/roadmap/<slug>.json (the engine's roadmap writer).
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import RoadmapEpic from '@book-engine/components/RoadmapEpic.astro';
+export function getStaticPaths() {
+  const files = import.meta.glob('../../data/roadmap/e*.json', { eager: true }) as Record<string, { default: any }>;
+  const idx = import.meta.glob('../../data/roadmap/index.json', { eager: true }) as Record<string, { default: any }>;
+  const index = Object.values(idx)[0]?.default;
+  return Object.values(files).map((f) => ({ params: { e: f.default.slug }, props: { d: f.default, index } }));
+}
+const { d, index } = Astro.props;
+---
+<StarlightPage frontmatter={{ title: `${d.id}. ${d.title}`, tableOfContents: false }}>
+  <div class="roadmap-page"><RoadmapEpic d={d} people={index?.people ?? []} epics={index?.epics ?? []} /></div>
+</StarlightPage>

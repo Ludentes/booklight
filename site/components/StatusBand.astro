@@ -1,0 +1,13 @@
+---
+// One colour and label per mark, the same on every page .
+import { t } from '@book-engine/texts';
+const LABELS: Record<string, string> = {
+  target: t('mark.target'),
+  'demo-differs': t('mark.demo_differs'),
+  'not-in-demo': t('mark.not_in_demo'),
+  '2027': t('mark.y2027'),
+  project: t('mark.project'),
+};
+const { marks } = Astro.props;
+---
+<p class="status-band">{marks.map((m: string) => <span class={`mark mark-${m}`}>{LABELS[m] ?? m}</span>)}</p>

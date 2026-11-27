@@ -1,0 +1,16 @@
+---
+// «Outside milestones»: what other parties decide or do; not our work, so no dates on the chart.
+// Data: src/data/roadmap/vehi.json (the engine's roadmap writer).
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import RoadmapVehi from '@book-engine/components/RoadmapVehi.astro';
+const files = import.meta.glob('../../data/roadmap/vehi.json', { eager: true }) as Record<string, { default: any }>;
+const d = Object.values(files)[0]?.default;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<StarlightPage frontmatter={{ title: 'Outside milestones', tableOfContents: false }}>
+  <div class="roadmap-page">
+    <p class="rm-prose"><a href={`${base}/roadmap/`}>← Roadmap</a></p>
+    <p class="rm-prose">What the city health office and the gas utility decide or do. Their timing is theirs, so the chart gives them no dates.</p>
+    {d ? <RoadmapVehi d={d} /> : <p class="rm-prose">No data: run the generator.</p>}
+  </div>
+</StarlightPage>

@@ -1,0 +1,113 @@
+---
+// R4: outside milestones — the outside parties' decisions and actions. Cards grouped by party (order of
+// first appearance by id), one card per milestone with id="m-NN" so /roadmap/vehi/#m-NN lands on it.
+// Data: vehi.json (the roadmap writer): file references already stripped there; duty carries its law links.
+import { t } from '@book-engine/texts';
+const { d } = Astro.props;
+const rows = d?.rows ?? [];
+const groups = [];
+for (const row of rows) {
+  let g = groups.find((x) => x.party === row.party);
+  if (!g) {
+    g = { party: row.party, rows: [] };
+    groups.push(g);
+  }
+  g.rows.push(row);
+}
+// Split the duty text on its citations so each becomes a link (plain text when the norm page is missing).
+const dutyParts = (row) => {
+  const out = [];
+  let rest = row.duty;
+  for (const ref of row.duty_law ?? []) {
+    const i = rest.indexOf(ref.title);
+    if (i === -1) continue;
+    if (i > 0) out.push({ text: rest.slice(0, i) });
+    out.push({ text: ref.title, href: ref.href });
+    rest = rest.slice(i + ref.title.length);
+  }
+  if (rest) out.push({ text: rest });
+  return out;
+};
+---
+<section class="rm-vehi">
+  {groups.map((g) => (
+    <Fragment>
+      <h2 class="party">{g.party}</h2>
+      <div class="grid">
+        {g.rows.map((row) => (
+          <article class="card" id={row.anchor}>
+            <h3><span class="mid">{row.id}</span> {row.milestone}</h3>
+            <dl>
+              {row.duty ? (
+                <div>
+                  <dt>{t('roadmap.ms_duty')}</dt>
+                  <dd>{dutyParts(row).map((p) => (p.href ? <a href={p.href}>{p.text}</a> : p.text))}</dd>
+                </div>
+              ) : null}
+              {row.lead_time ? (
+                <div>
+                  <dt>{t('roadmap.ms_lead_time')}</dt>
+                  <dd>{row.lead_time}</dd>
+                </div>
+              ) : null}
+              {row.payer ? (
+                <div>
+                  <dt>{t('roadmap.ms_payer')}</dt>
+                  <dd>{row.payer}</dd>
+                </div>
+              ) : null}
+              {row.notes ? (
+                <div>
+                  <dt>{t('roadmap.ms_notes')}</dt>
+                  <dd>{row.notes}</dd>
+                </div>
+              ) : null}
+              {row.waits_on_links.length ? (
+                <div>
+                  <dt>{t('roadmap.waits_on')}</dt>
+                  <dd>{row.waits_on_links.map((l, i) => (
+                    <Fragment>
+                      {i ? ', ' : ''}
+                      <a href={l.href}>{l.id} {l.title}</a>
+                    </Fragment>
+                  ))}</dd>
+                </div>
+              ) : null}
+              {row.unblocks_links.length ? (
+                <div>
+                  <dt>{t('roadmap.unblocks')}</dt>
+                  <dd>{row.unblocks_links.map((l, i) => (
+                    <Fragment>
+                      {i ? ', ' : ''}
+                      <a href={l.href}>{l.id} {l.title}</a>
+                    </Fragment>
+                  ))}</dd>
+                </div>
+              ) : null}
+            </dl>
+          </article>
+        ))}
+      </div>
+    </Fragment>
+  ))}
+</section>
+
+<style>
+  .rm-vehi .party { margin: 1.75rem 0 0.75rem; }
+  .rm-vehi .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(26rem, 100%), 1fr)); gap: 0.75rem; }
+  .rm-vehi .card { border: 1px solid var(--sl-color-gray-5); border-radius: 0.4rem;
+    padding: 0.75rem 1rem; scroll-margin-top: 5rem; overflow-wrap: break-word; }
+  .rm-vehi .card:target { border-color: var(--sl-color-blue); animation: rm-flash 1.8s ease-out; }
+  @keyframes rm-flash {
+    from { box-shadow: 0 0 0 3px rgba(47, 109, 181, 0.55); }
+    to { box-shadow: 0 0 0 3px transparent; }
+  }
+  .rm-vehi h3 { margin: 0 0 0.5rem; font-size: var(--sl-text-base); }
+  .rm-vehi .mid { color: var(--sl-color-gray-3); font-weight: 600; margin-right: 0.35rem; }
+  .rm-vehi dl { margin: 0; font-size: var(--sl-text-sm); }
+  .rm-vehi dl > div { padding: 0.3rem 0; border-top: 1px solid var(--sl-color-gray-6); }
+  .rm-vehi dl > div:first-child { border-top: 0; }
+  .rm-vehi dt { font-weight: 600; color: var(--sl-color-gray-2); }
+  .rm-vehi dd { margin: 0.1rem 0 0; }
+  .rm-vehi dd a { margin-right: 0.4rem; }
+</style>

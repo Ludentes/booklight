@@ -1,0 +1,34 @@
+---
+// The source's figures and tables for one page (design 2026-11-13, «The text column»). A figure is a view in the pane, so here
+// it is a card: title, note, figures.open_in_pane (switches the pane) and figures.full_size (the source file). Below
+// 900 px the pane is hidden: the card shows the image inline instead and the panel button is hidden (book.css).
+// A pointer block (the source's line before a process diagram naming a scheme) has no figures: it shows its lead and a link to the scheme.
+import SchemeSection from './SchemeSection.astro';
+import { t } from '@book-engine/texts';
+const { b, id } = Astro.props;
+---
+<section class="process-figures" id={id}>
+  <h2>{b.title}</h2>
+  {b.lead_html ? <p set:html={b.lead_html} /> : b.lead && <p>{b.lead}</p>}
+  {b.href && <p class="fig-actions"><a class="fig-open" href={b.href}>{t('figures.open_diagram')}</a></p>}
+  {(b.items || []).map((f: any) => <figure class="fig-card">
+    <figcaption>
+      <strong>{f.alt}</strong>
+      {f.note && <span class="fig-note" set:html={f.note} />}
+    </figcaption>
+    <a class="fig-inline" href={f.href} target="_blank" rel="noopener"><img src={f.href} alt={f.alt} loading="lazy" /></a>
+    <p class="fig-actions">
+      {f.view && <button type="button" class="fig-open" data-open-view={f.view}>{t('figures.open_in_pane')}</button>}
+      <a href={f.href} target="_blank" rel="noopener">{t('figures.full_size')}</a>
+    </p>
+    {(f.sections || []).map((s: any) => <SchemeSection s={s} />)}
+  </figure>)}
+  {(b.tables || []).map((tb: any) => <div class="fig-table">
+    <h3>{tb.title}</h3>
+    {tb.lead && <p set:html={tb.lead} />}
+    <div class="fig-table-scroll"><table>
+      <thead><tr>{tb.header.map((h: string) => <th set:html={h} />)}</tr></thead>
+      <tbody>{tb.rows.map((r: string[]) => <tr>{r.map((c: string) => <td set:html={c} />)}</tr>)}</tbody>
+    </table></div>
+  </div>)}
+</section>
