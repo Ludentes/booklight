@@ -6,11 +6,16 @@ Licensed under the Apache License 2.0 (`LICENSE`). The borscht book in `sample/`
 
 ## What is here
 
+New here? Start with [docs/onboarding.md](docs/onboarding.md): what works, how the parts fit together, and where to make a change.
+
+
 - `bookengine/`: the model (`model.py`), the config seam (`config.py`), the writers (`write/`), diagram rendering (`diagrams.py`, `svg.py`, `excerpt.py`, `mmd.py`), prose and cross-reference linking (`prose.py`, `xref.py`, `catalog.py`) and the roadmap (`roadmap.py`).
 - `site/`: `integration.mjs`, nine components, `scripts/step-sync.ts` and `scripts/drag-pan.ts`, `styles/book.css`, and the two pages the integration injects.
 - `sample/`: «The borscht book», an invented content project that uses every engine feature: `sample/gen/` (its readers, Site and pipeline), `sample/sources/` (processes, activity-map specs with `gen_drawio.py`, cases, figures, roadmap), `sample/prose/` (step, scheme and figure texts, the catalogue).
 - `build.py`, `astro.config.mjs`, `src/`: the sample book's entry point, Starlight config, home page and hand-written roadmap pages.
 - `tools/render.py`: the sample's Mermaid renderer (its `Site.render_script`).
+- `auth/`: the optional sign-in service (see *Authentication*).
+- `comments/`: the optional comments service, which also serves the sign-in endpoints (see *Comments*).
 - `dev/`: `vendor.sh`, `compare_build.py`.
 - `tests/`: the engine's unit tests (their own `Site`, `tests/unit_site.py`) and `tests/sample/`, the borscht book's tests.
 
@@ -62,6 +67,78 @@ Then the content project calls `check_model(rm)` (errors go to `rm.errors`), the
 `Site.roadmap` (a `RoadmapStyle`) gives the lane colours and labels, the people Gantt's order, the outside step's arrow text, the flags and `codes`: the content project's vocabulary for roles, risk sources, owners and flags, as `{'role' | 'risk_source' | 'owner' | 'flag': {code: text key}}`. The engine ships no project's words. Its own labels are only the risk levels H/M/L and the flags `critical`, `blocked`, «by client» and `✂` (cut). Each key a table names is one the content project's catalogue defines (it need not be in `en.json`); a key named but never defined is an error at `configure()`. A code no table lists is shown as written. The first owner listed is «ours» (blue), the others «theirs» (green). The sample's `sample/gen/roadmap_style.py` and `sample/prose/texts.json` show the pattern. A roadmap function run without it raises `bookengine: Site.roadmap is not set`.
 
 The components `Roadmap{Overview,Epic,Lanes,Links,People,Vehi}.astro` take the JSON through props; `RoadmapOverview` also takes `reserveId`. The engine injects no roadmap routes: the content project writes its own pages and imports the components.
+
+## Authentication
+
+The book is static files, so access is checked by nginx before each file is served: `auth_request` asks a small service, `auth/` (Node 24, no dependencies, SQLite through `node:sqlite`), who is reading. Everyone who gets in sees the whole book. Readers are:
+
+- **members** and **admins**: they opened a personal invite link once and are known by name from then on;
+- **guests**: they opened the shared guest link, or the deployment runs in open mode, where anyone who arrives is a guest;
+- **nobody**: in closed mode they get the invite page, `<base>invite-needed/`, which shows nothing of the book.
+
+The session is a signed cookie tied to its invite, so revoking an invite ends its sessions at the next request. If the service is down, nginx answers 500 for the book: nobody gets in, rather than everyone.
+
+**Settings** (environment):
+
+| Variable | |
+|---|---|
+| `BOOKLIGHT_AUTH_SECRET` | required, at least 32 bytes; changing it signs everyone out (invite links keep working) |
+| `BOOKLIGHT_AUTH_DB` | required, the SQLite file |
+| `BOOKLIGHT_AUTH_ORIGIN` | required, `scheme://host[:port]`: the links the CLI prints, and the sign-out origin check |
+| `BOOKLIGHT_AUTH_BASE` | the book's base path, default `/book/` (the same as `Site.base`); one service per book |
+| `BOOKLIGHT_AUTH_LISTEN` | default `127.0.0.1:4390` |
+| `BOOKLIGHT_AUTH_MODE` | `closed` (default) or `open` |
+| `BOOKLIGHT_AUTH_INSECURE` | `1` for a book served over plain HTTP: the cookie then has no `Secure`, which a browser would otherwise drop |
+
+**Running it.** `docker build -f auth/Dockerfile -t booklight-auth .`, then run it with the settings, `/data` on a volume and the port published on the host's loopback only. Or run `node auth/src/main.ts` from a checkout. Put `auth/nginx-book.conf.example` in the server block that serves the book, adjusted to your base path, port and `dist/` location.
+
+**Invites**, on the server (`docker exec <container> booklight-auth …`, or `auth/bin/booklight-auth …`):
+
+```bash
+booklight-auth invite --name "Anna"            # a personal link, role member
+booklight-auth invite --name "Kim" --role admin
+booklight-auth invite --guest                  # the shared guest link
+booklight-auth list
+booklight-auth revoke 3
+```
+
+**In the book.** The engine injects the invite page; its texts are the `auth.*` keys, so a content project's catalogue gives it its language. A project that runs the service shows who is reading next to Starlight's social icons, in the header and the mobile menu, by adding to its `starlight({...})`:
+
+```js
+components: { SocialIcons: './book/engine/site/components/AuthStatus.astro' },   // the path to the vendored engine
+```
+
+The element stays hidden unless `<base>_auth/me` answers, so a book served without the service looks as before. Tests: `pnpm run test:auth` (the nginx test runs a real nginx in Docker and is skipped without it).
+
+## Comments
+
+Readers who are signed in, or hold the guest link, can comment on a page: on a box or arrow of its diagram, on a step's text, or on the page as a whole. A diagram element and its text section share one key, so they share one thread. Comments appear live for everyone on the page, and everyone sees every comment.
+
+**What readers do.** The bar beside the reader's name has **Comments (n)**, which opens the page's threads in a drawer, and **Comment mode**: while it is on, a click on a diagram element or a step heading opens that anchor's thread, instead of jumping to its text. Anchors with open threads get a count badge, both on the diagram and beside the heading. A thread whose anchor has left the page is listed under «No longer on this page». Guests type a name once; it is shown as «Name (guest)».
+
+| Who | May |
+|---|---|
+| everyone | add a comment, reply, edit and hide their own comments |
+| member, admin | resolve and reopen threads |
+| admin | hide anyone's comment, read and restore hidden ones |
+
+**How it works.** Each page is one Yjs document, served by Hocuspocus. Browsers connect read-only; every change is an op the reader sends, which the service checks against their session, applies, stores and only then acknowledges. Hiding removes the text from the document, so it no longer reaches anyone's browser; the service keeps it, and earlier wordings of edited comments, in its own tables. A log records who did what, without the text.
+
+**Running it.** The comments service runs the auth endpoints too, on one port: run it instead of `auth/`, with the same settings plus `BOOKLIGHT_COMMENTS_DB`.
+
+| Setting | Meaning |
+|---|---|
+| `BOOKLIGHT_COMMENTS_DB` | the comments database file (required) |
+| `BOOKLIGHT_COMMENTS_ANCHORS` | the build's `dist/comment-anchors.json`: at each start, threads are re-anchored to it before the service listens (optional) |
+| every `BOOKLIGHT_AUTH_*` | as in *Authentication*; `BOOKLIGHT_AUTH_ORIGIN` is also the only Origin the websocket accepts |
+
+`docker build -f comments/Dockerfile -t booklight-comments .`, or from a checkout `pnpm --dir comments install --frozen-lockfile && pnpm --dir comments run build:client && node comments/src/main.ts`. The nginx snippet's `_comments` location carries the websocket and the client bundle. The book is built as before: the client is served by the service (`<base>_comments/client.js`), so a content project installs nothing for it, and a book that wires `AuthStatus` gets the comment controls as soon as the service runs comments.
+
+**When the book changes.** The build prints every step and scheme section and writes `dist/comment-anchors.json`, with the hand moves from `comment-moves.tsv` at the content project's root. Put the new build in place, then restart the service: threads follow renumbered steps, renamed keys and moved pages, and a comment whose anchor changed says «Changed since this comment». `booklight-comments migrate --dry-run <map>` shows what the next start would move; `booklight-comments migrations` shows what the last one moved. The procedure for the people who change the book: [docs/comments-changing-pages.md](docs/comments-changing-pages.md).
+
+**Export.** `booklight-comments export` prints every page's comments as one JSON file, without hidden texts, ready for a repository; `--with-hidden` puts them back, for a copy that stays on the server.
+
+Tests: `pnpm run test:comments`. The browser test runs the built sample (`pnpm run build:sample`) behind a real nginx in Docker, with Chrome; it is skipped without them.
 
 ## Vendoring into a content project
 

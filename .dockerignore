@@ -1,0 +1,7 @@
+node_modules
+**/node_modules
+dist
+comments/dist
+.astro
+.superpowers
+docs

@@ -1,0 +1,67 @@
+---
+// Who is reading, beside Starlight's social icons (header on wide screens, the menu on narrow ones). A content project
+// that runs the auth service wires it in as `components: { SocialIcons: '<engine>/site/components/AuthStatus.astro' }`.
+// It stays hidden unless <base>_auth/me answers, so a book served without the service looks exactly as before. When
+// the service runs comments too (me.comments), the comment controls show and the comments client is loaded from the
+// service itself (<base>_comments/client.js): it is never part of the book's build.
+import Default from '@astrojs/starlight/components/SocialIcons.astro';
+import { t } from '../texts.ts';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+// the client's texts, from the catalogue; {n}, {name} and {error} are filled in by the client
+const texts = {
+  'auth.guest': t('auth.guest'),
+  'comments.title': t('comments.title'), 'comments.button': t('comments.button', { n: '{n}' }),
+  'comments.mode': t('comments.mode'), 'comments.general': t('comments.general'), 'comments.orphans': t('comments.orphans'),
+  'comments.resolved': t('comments.resolved'), 'comments.reply': t('comments.reply'), 'comments.add': t('comments.add'),
+  'comments.resolve': t('comments.resolve'), 'comments.reopen': t('comments.reopen'), 'comments.edit': t('comments.edit'),
+  'comments.save': t('comments.save'), 'comments.hide': t('comments.hide'), 'comments.unhide': t('comments.unhide'),
+  'comments.hidden': t('comments.hidden', { name: '{name}' }), 'comments.your_name': t('comments.your_name'),
+  'comments.offline': t('comments.offline'), 'comments.error': t('comments.error', { error: '{error}' }),
+  'comments.close': t('comments.close'), 'comments.changed': t('comments.changed'),
+  'comments.was_on': t('comments.was_on', { page: '{page}' }),
+};
+---
+<Default />
+<span class="bl-auth" hidden data-me={`${base}_auth/me`} data-base={base} data-texts={JSON.stringify(texts)}>
+  <span class="bl-auth-name"></span>
+  <span class="bl-comments" hidden>
+    <button type="button" class="bl-comments-count"></button>
+    <button type="button" class="bl-comments-mode" aria-pressed="false">{t('comments.mode')}</button>
+    <span class="bl-comments-offline" hidden>{t('comments.offline')}</span>
+  </span>
+  <form method="post" action={`${base}_auth/logout`}><button type="submit">{t('auth.sign_out')}</button></form>
+</span>
+<script is:inline>
+  // once per page, though the component is drawn twice: one /me request, then every copy is filled in
+  (() => {
+    if (window.__booklightAuth) return;
+    window.__booklightAuth = true;
+    const run = async () => {
+      const bars = Array.from(document.querySelectorAll('.bl-auth'));
+      if (!bars.length) return;
+      try {
+        const r = await fetch(bars[0].dataset.me, { credentials: 'same-origin', headers: { accept: 'application/json' } });
+        if (!r.ok) return;
+        const me = await r.json();
+        if (!me || !me.role) return;
+        for (const el of bars) {
+          el.querySelector('.bl-auth-name').textContent = me.role === 'guest' ? JSON.parse(el.dataset.texts)['auth.guest'] : me.name;
+          el.hidden = false;
+        }
+        if (me.comments) {
+          const base = bars[0].dataset.base;
+          const m = await import(`${base}_comments/client.js`);
+          m.start({ base, me, texts: JSON.parse(bars[0].dataset.texts), bars });
+        }
+      } catch { /* no service, or no comments client: the page stays as it is */ }
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+  })();
+</script>
+<style>
+  .bl-auth { display: inline-flex; align-items: center; gap: .5rem; font-size: var(--sl-text-sm); }
+  .bl-auth[hidden] { display: none; }
+  .bl-auth form { margin: 0; }
+  .bl-auth button { font: inherit; background: none; border: 1px solid var(--sl-color-gray-5); border-radius: .25rem;
+                    padding: .1rem .5rem; color: var(--sl-color-gray-2); cursor: pointer; }
+</style>

@@ -3,10 +3,12 @@ import StatusBand from './StatusBand.astro';
 import NormRef from './NormRef.astro';
 
 import { t } from '@book-engine/texts';
+import { stepPrints } from './fingerprint.ts';
 const { s } = Astro.props;
+const pr = stepPrints(s);   // for comments: what this step says, compared across builds
 const paras = (x: string) => (x || '').split(/\n\n+/).filter(Boolean);
 ---
-<section class="step" id={s.id} data-step={s.id}>
+<section class="step" id={s.id} data-step={s.id} data-lp={pr.lp} data-fp={pr.fp}>
   <h2 class="step-title"><a href={`#${s.id}`} class="step-anchor">{s.label}</a> {s.text}</h2>
   <StatusBand marks={s.marks} />
   <p class="step-who">{s.frm} → {s.to}</p>

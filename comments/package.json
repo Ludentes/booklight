@@ -1,0 +1,23 @@
+{
+  "name": "booklight-comments",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test 'test/*.test.ts'",
+    "build:client": "esbuild client/index.ts --bundle --format=esm --minify --target=es2022 --loader:.css=text --outfile=dist/client.js"
+  },
+  "dependencies": {
+    "@hocuspocus/server": "4.8.0",
+    "yjs": "13.6.33"
+  },
+  "devDependencies": {
+    "@hocuspocus/provider": "4.8.0",
+    "esbuild": "0.28.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
+  "packageManager": "pnpm@10.33.0"
+}

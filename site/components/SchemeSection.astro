@@ -3,9 +3,11 @@
 // opens the figure drawing this route step by step, if the source names one. Under a process figure card (Task 8b) it
 // carries data-view: reading it switches the pane to that figure.
 import { t } from '@book-engine/texts';
+import { schemePrints } from './fingerprint.ts';
 const { s } = Astro.props;
+const pr = schemePrints(s);   // for comments: what this element says, compared across builds
 ---
-<section class="step scheme-section" id={s.id} data-step={s.id} data-view={s.view}>
+<section class="step scheme-section" id={s.id} data-step={s.id} data-view={s.view} data-lp={pr.lp} data-fp={pr.fp}>
   <h2 class="step-title"><a href={`#${s.id}`} class="step-anchor">{s.label}</a> {s.node_label}</h2>
   {s.prose_html.length > 0
     ? s.prose_html.map((x: string) => <p set:html={x} />)

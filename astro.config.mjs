@@ -26,6 +26,8 @@ export default defineConfig({
       plugins: [starlightLinksValidator({ exclude: ['/processes/**', '/book/processes/**', '/schemes/**',
         '/book/schemes/**', '/roadmap/**', '/book/roadmap/**'] })],
       customCss: ['./site/styles/book.css'],
+      // the sample runs with the auth service in mind: the sign-in status beside the social icons (README, *Authentication*)
+      components: { SocialIcons: './site/components/AuthStatus.astro' },
       sidebar: [
         { label: 'Overview', link: '/overview/' },
         { label: 'Processes', items: processes },

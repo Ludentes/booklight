@@ -7,9 +7,11 @@
     "build:sample": "pnpm run gen && astro build",
     "gate:text": "uv run -q --no-project python -I build.py --strict-text",
     "test": "uv run -q --no-project --with pytest python -I -m pytest -q tests",
-    "test:sample": "uv run -q --no-project --with pytest python -I -m pytest -q -m sample -o addopts= tests/sample/test_build.py",
+    "test:sample": "uv run -q --no-project --with pytest python -I -m pytest -q -m sample -o addopts= tests/sample/test_build.py tests/sample/test_auth_pages.py",
     "preview": "astro preview",
-    "check:browser": "node scripts/check.mjs"
+    "check:browser": "node scripts/check.mjs",
+    "test:auth": "node --test 'auth/test/*.test.ts'",
+    "test:comments": "node --test 'comments/test/*.test.ts'"
   },
   "dependencies": {
     "@astrojs/starlight": "0.42.10",

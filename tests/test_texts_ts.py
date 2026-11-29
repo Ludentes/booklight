@@ -55,7 +55,7 @@ def test_integration_reads_routes(tmp_path):
     (tmp_path / 'src/data').mkdir(parents=True)
     (tmp_path / 'src/data/engine.json').write_text(json.dumps(
         {'locale': 'ru', 'texts': {}, 'routes': {'processes': 'processes', 'schemes': 'skhemy'}}), encoding='utf-8')
-    assert _run(tmp_path) == ['/processes/[n]', '/skhemy/[slug]']
+    assert _run(tmp_path) == ['/processes/[n]', '/skhemy/[slug]', '/invite-needed/index.html']
 
 
 def test_integration_without_engine_json(tmp_path):

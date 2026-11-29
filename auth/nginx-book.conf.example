@@ -1,0 +1,64 @@
+# Booklight auth for a book served at /book/: put this inside the server { } block that serves the book.
+# Needs ngx_http_auth_request_module: `nginx -V 2>&1 | grep -o with-http_auth_request_module` must print it.
+# Change /book/ to the book's base (BOOKLIGHT_AUTH_BASE), 127.0.0.1:4390 to BOOKLIGHT_AUTH_LISTEN, and
+# /srv/booklight/dist/ to where the built book lives. Behind another proxy, set real_ip_header/set_real_ip_from so
+# $remote_addr is the reader's address: the service rate-limits redeem by it.
+# A server-level add_header is not inherited by locations that set their own (nginx rule): repeat it here if you rely on one.
+
+location = /book { return 301 /book/; }
+
+# nginx asks this before every book file; readers cannot call it
+location = /book/_auth/check {
+    internal;
+    proxy_pass http://127.0.0.1:4390;
+    proxy_pass_request_body off;
+    proxy_set_header Content-Length "";
+    proxy_set_header X-Original-URI $request_uri;
+    proxy_set_header X-Real-IP $remote_addr;
+}
+
+# the invite link carries a token: keep it out of the logs. nginx writes the request line into its error log when the
+# upstream fails, so this one location logs only emergencies there.
+location = /book/_auth/redeem {
+    access_log off;
+    error_log /dev/null emerg;
+    proxy_pass http://127.0.0.1:4390;
+    proxy_set_header X-Real-IP $remote_addr;
+}
+
+# me and logout, reachable without a session
+location ^~ /book/_auth/ {
+    proxy_pass http://127.0.0.1:4390;
+    proxy_set_header X-Real-IP $remote_addr;
+}
+
+# comments (only when the service runs comments/src/main.ts): the websocket and the client bundle. No auth_request:
+# the service checks the session cookie itself, and refuses an Origin other than BOOKLIGHT_AUTH_ORIGIN.
+location ^~ /book/_comments {
+    proxy_pass http://127.0.0.1:4390;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_read_timeout 1h;
+}
+
+# the page a reader without a session sees: one static file, nothing of the book (a prefix, so the internal
+# redirect to index.html stays here and is not gated)
+location ^~ /book/invite-needed/ {
+    alias /srv/booklight/dist/invite-needed/;
+}
+
+location ^~ /book/ {
+    auth_request /book/_auth/check;
+    # open mode: the service hands a new guest its cookie through the check; empty otherwise, and then not sent
+    auth_request_set $booklight_cookie $upstream_http_x_booklight_set_cookie;
+    add_header Set-Cookie $booklight_cookie always;
+    error_page 401 = @booklight_invite;
+    alias /srv/booklight/dist/;
+}
+
+location @booklight_invite {
+    return 302 /book/invite-needed/;
+}
